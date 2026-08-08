@@ -41,12 +41,13 @@ public final class UpgradePlanWriter {
     }
 
     private static String title(Category category) {
-        return switch (category) {
-            case COMPATIBILITY -> "Platform compatibility";
-            case DEPENDENCY -> "Dependencies";
-            case CONFIGURATION -> "Configuration";
-            case JAVA_API -> "Java API";
-            case DATABASE -> "Database migration";
-        };
+        switch (category) {
+            case COMPATIBILITY: return "Platform compatibility";
+            case DEPENDENCY: return "Dependencies";
+            case CONFIGURATION: return "Configuration";
+            case JAVA_API: return "Java API";
+            case DATABASE: return "Database migration";
+            default: throw new IllegalArgumentException("unsupported category: " + category);
+        }
     }
 }

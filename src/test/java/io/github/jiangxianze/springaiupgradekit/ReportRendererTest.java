@@ -4,13 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
+import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 class ReportRendererTest {
     private final UpgradeFinding finding = new UpgradeFinding(
             "SA2009", "2.0.0", Category.JAVA_API, Severity.ERROR, "src/App.java", 7,
             "ToolCallAdvisor.builder()", "ToolCallAdvisor was renamed.", "Use ToolCallingAdvisor.", RuleCatalog.UPGRADE_NOTES);
-    private final ScanReport report = new ScanReport("2.0.1", 3, 40, List.of(finding));
+    private final ScanReport report = new ScanReport("2.0.1", 3, 40, Collections.singletonList(finding));
 
     @Test
     void textContainsActionableLocation() throws Exception {
@@ -36,6 +37,7 @@ class ReportRendererTest {
     @Test
     void reportUsesSeverityThreshold() {
         assertThat(report.fails(Severity.ERROR)).isTrue();
-        assertThat(new ScanReport("2.0.1", 1, 40, List.of()).fails(Severity.INFO)).isFalse();
+        assertThat(new ScanReport("2.0.1", 1, 40, Collections.<UpgradeFinding>emptyList())
+                .fails(Severity.INFO)).isFalse();
     }
 }

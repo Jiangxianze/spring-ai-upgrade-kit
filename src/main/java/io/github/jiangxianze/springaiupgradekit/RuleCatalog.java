@@ -2,6 +2,8 @@ package io.github.jiangxianze.springaiupgradekit;
 
 import java.util.List;
 import java.util.Set;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.regex.Pattern;
 
 public final class RuleCatalog {
@@ -11,7 +13,7 @@ public final class RuleCatalog {
     }
 
     public static List<MigrationRule> rules() {
-        return List.of(
+        return Arrays.asList(
                 rule("SA2001", Category.DEPENDENCY, Severity.ERROR, FileKind.BUILD,
                         "spring-ai-advisors-vector-store", "The vector-store advisor artifact was renamed.",
                         "Use spring-ai-vector-store-advisor."),
@@ -141,7 +143,7 @@ public final class RuleCatalog {
 
     private static MigrationRule rule(String id, String version, Category category, Severity severity, FileKind kind,
             String regex, String message, String replacement) {
-        return new MigrationRule(id, version, category, severity, Set.of(kind),
+        return new MigrationRule(id, version, category, severity, EnumSet.of(kind),
                 Pattern.compile(regex), message, replacement, UPGRADE_NOTES);
     }
 }

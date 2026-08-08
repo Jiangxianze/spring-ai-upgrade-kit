@@ -9,13 +9,16 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import java.util.stream.Collectors;
 
 public final class ProjectScanner {
-    private static final Set<String> IGNORED_DIRECTORIES = Set.of(
-            ".git", ".gradle", ".idea", "target", "build", "node_modules", "out");
+    private static final Set<String> IGNORED_DIRECTORIES = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList(".git", ".gradle", ".idea", "target", "build", "node_modules", "out")));
 
     private final List<MigrationRule> catalog;
 
@@ -24,15 +27,16 @@ public final class ProjectScanner {
     }
 
     ProjectScanner(List<MigrationRule> catalog) {
-        this.catalog = List.copyOf(catalog);
+        this.catalog = Collections.unmodifiableList(new ArrayList<>(catalog));
     }
 
     public ScanReport scan(List<Path> inputs, String targetVersion) throws IOException {
-        if (!Set.of("2.0.0", "2.0.1").contains(targetVersion)) {
+        if (!Arrays.asList("2.0.0", "2.0.1").contains(targetVersion)) {
             throw new IllegalArgumentException("Supported targets are 2.0.0 and 2.0.1");
         }
         List<Path> files = discover(inputs);
-        List<MigrationRule> enabled = catalog.stream().filter(rule -> rule.appliesTo(targetVersion)).toList();
+        List<MigrationRule> enabled = catalog.stream().filter(rule -> rule.appliesTo(targetVersion))
+                .collect(Collectors.toList());
         List<UpgradeFinding> findings = new ArrayList<>();
         List<SourceFile> sources = new ArrayList<>();
         Path displayRoot = displayRoot(inputs);
@@ -68,7 +72,8 @@ public final class ProjectScanner {
     }
 
     private static List<Path> discover(List<Path> requested) throws IOException {
-        List<Path> inputs = requested == null || requested.isEmpty() ? List.of(Path.of(".")) : requested;
+        List<Path> inputs = requested == null || requested.isEmpty()
+                ? Collections.singletonList(java.nio.file.Paths.get(".")) : requested;
         Set<Path> unique = new HashSet<>();
         for (Path input : inputs) {
             Path normalized = input.toAbsolutePath().normalize();
@@ -86,7 +91,7 @@ public final class ProjectScanner {
                         .forEach(unique::add);
             }
         }
-        return unique.stream().sorted().toList();
+        return unique.stream().sorted().collect(Collectors.toList());
     }
 
     private static boolean ignored(Path path, Path root) {
@@ -99,10 +104,10 @@ public final class ProjectScanner {
 
     private static Path displayRoot(List<Path> requested) {
         if (requested != null && requested.size() == 1) {
-            Path path = requested.getFirst().toAbsolutePath().normalize();
+            Path path = requested.get(0).toAbsolutePath().normalize();
             return Files.isDirectory(path) ? path : path.getParent();
         }
-        return Path.of("").toAbsolutePath().normalize();
+        return java.nio.file.Paths.get("").toAbsolutePath().normalize();
     }
 
     private static String display(Path root, Path file) {
@@ -114,17 +119,31 @@ public final class ProjectScanner {
     }
 
     private static boolean ignorableLine(String line) {
-        String trimmed = line.stripLeading();
-        return trimmed.isBlank() || trimmed.startsWith("//") || trimmed.startsWith("#")
+        String trimmed = line.trim();
+        return trimmed.isEmpty() || trimmed.startsWith("//") || trimmed.startsWith("#")
                 || trimmed.startsWith("<!--") || trimmed.startsWith("*");
     }
 
     private static String evidence(String line) {
-        String compact = line.strip().replaceAll("\\s+", " ");
+        String compact = line.trim().replaceAll("\\s+", " ");
         return compact.length() <= 180 ? compact : compact.substring(0, 177) + "...";
     }
 
-    record SourceFile(Path file, String displayPath, List<String> lines) {
+    static final class SourceFile {
+        private final Path file;
+        private final String displayPath;
+        private final List<String> lines;
+
+        SourceFile(Path file, String displayPath, List<String> lines) {
+            this.file = file;
+            this.displayPath = displayPath;
+            this.lines = Collections.unmodifiableList(new ArrayList<>(lines));
+        }
+
+        Path file() { return file; }
+        String displayPath() { return displayPath; }
+        List<String> lines() { return lines; }
+
         String content() {
             return String.join("\n", lines);
         }
@@ -144,9 +163,9 @@ final class CompatibilityAnalyzer {
 
     static List<UpgradeFinding> analyze(List<ProjectScanner.SourceFile> sources, String targetVersion) {
         List<ProjectScanner.SourceFile> buildFiles = sources.stream()
-                .filter(source -> FileKind.from(source.file()) == FileKind.BUILD).toList();
+                .filter(source -> FileKind.from(source.file()) == FileKind.BUILD).collect(Collectors.toList());
         String allBuilds = buildFiles.stream().map(ProjectScanner.SourceFile::content).reduce("", (a, b) -> a + "\n" + b);
-        if (!SPRING_AI_2.matcher(allBuilds).find()) return List.of();
+        if (!SPRING_AI_2.matcher(allBuilds).find()) return Collections.emptyList();
 
         List<UpgradeFinding> findings = new ArrayList<>();
         for (ProjectScanner.SourceFile source : buildFiles) {
@@ -166,7 +185,7 @@ final class CompatibilityAnalyzer {
             String line = source.lines().get(index);
             if (pattern.matcher(line).find()) {
                 findings.add(new UpgradeFinding(id, targetVersion, Category.COMPATIBILITY, severity,
-                        source.displayPath(), index + 1, line.strip(), message, replacement,
+                        source.displayPath(), index + 1, line.trim(), message, replacement,
                         "https://docs.spring.io/spring-ai/reference/getting-started.html"));
                 return;
             }
@@ -174,7 +193,7 @@ final class CompatibilityAnalyzer {
         Matcher whole = pattern.matcher(source.content());
         if (whole.find()) {
             int line = 1 + (int) source.content().substring(0, whole.start()).chars().filter(c -> c == '\n').count();
-            String evidence = source.lines().get(Math.min(line - 1, source.lines().size() - 1)).strip();
+            String evidence = source.lines().get(Math.min(line - 1, source.lines().size() - 1)).trim();
             findings.add(new UpgradeFinding(id, targetVersion, Category.COMPATIBILITY, severity,
                     source.displayPath(), line, evidence, message, replacement,
                     "https://docs.spring.io/spring-ai/reference/getting-started.html"));

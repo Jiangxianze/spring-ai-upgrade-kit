@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.concurrent.Callable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -47,7 +49,8 @@ public final class UpgradeKitMain implements Callable<Integer> {
             printRules();
             return 0;
         }
-        List<Path> inputs = paths.isEmpty() ? List.of(Path.of(".")) : List.copyOf(paths);
+        List<Path> inputs = paths.isEmpty() ? Collections.singletonList(java.nio.file.Paths.get("."))
+                : Collections.unmodifiableList(new ArrayList<>(paths));
         ScanReport report = new ProjectScanner().scan(inputs, target);
         OutputFormat outputFormat = parse(OutputFormat.class, format, "format");
         String rendered = ReportRenderer.render(report, outputFormat);
@@ -58,7 +61,7 @@ public final class UpgradeKitMain implements Callable<Integer> {
     }
 
     private void validateTarget() {
-        if (!List.of("2.0.0", "2.0.1").contains(target)) {
+        if (!Arrays.asList("2.0.0", "2.0.1").contains(target)) {
             throw new CommandLine.ParameterException(new CommandLine(this),
                     "Unsupported --target " + target + "; choose 2.0.0 or 2.0.1");
         }
@@ -89,7 +92,7 @@ public final class UpgradeKitMain implements Callable<Integer> {
     private static void write(Path destination, String content) throws Exception {
         Path parent = destination.toAbsolutePath().getParent();
         if (parent != null) Files.createDirectories(parent);
-        Files.writeString(destination, content, StandardCharsets.UTF_8);
+        Files.write(destination, content.getBytes(StandardCharsets.UTF_8));
     }
 
     public static void main(String[] args) {

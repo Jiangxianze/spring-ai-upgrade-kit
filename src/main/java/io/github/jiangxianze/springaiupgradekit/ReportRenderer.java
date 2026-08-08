@@ -15,11 +15,12 @@ public final class ReportRenderer {
     }
 
     public static String render(ScanReport report, OutputFormat format) throws JsonProcessingException {
-        return switch (format) {
-            case TEXT -> text(report);
-            case JSON -> JSON.writeValueAsString(report) + "\n";
-            case SARIF -> JSON.writeValueAsString(sarif(report)) + "\n";
-        };
+        switch (format) {
+            case TEXT: return text(report);
+            case JSON: return JSON.writeValueAsString(report) + "\n";
+            case SARIF: return JSON.writeValueAsString(sarif(report)) + "\n";
+            default: throw new IllegalArgumentException("unsupported format: " + format);
+        }
     }
 
     private static String text(ScanReport report) {
@@ -32,7 +33,7 @@ public final class ReportRenderer {
                 .append(", warning ").append(report.counts().get(Severity.WARNING))
                 .append(", info ").append(report.counts().get(Severity.INFO)).append(")\n");
         for (UpgradeFinding finding : report.findings()) {
-            result.append("%s %s %s:%d [%s]%n".formatted(
+            result.append(String.format("%s %s %s:%d [%s]%n",
                     finding.severity(), finding.ruleId(), finding.path(), finding.line(), finding.category()));
             result.append("  ").append(finding.message()).append('\n');
             result.append("  Migrate: ").append(finding.replacement()).append('\n');
@@ -44,37 +45,51 @@ public final class ReportRenderer {
         Map<String, Map<String, Object>> ruleMap = new LinkedHashMap<>();
         List<Map<String, Object>> results = new ArrayList<>();
         for (UpgradeFinding finding : report.findings()) {
-            ruleMap.putIfAbsent(finding.ruleId(), Map.of(
-                    "id", finding.ruleId(),
-                    "shortDescription", Map.of("text", finding.message()),
-                    "helpUri", finding.reference(),
-                    "help", Map.of("text", finding.replacement())));
-            results.add(Map.of(
-                    "ruleId", finding.ruleId(),
-                    "level", sarifLevel(finding.severity()),
-                    "message", Map.of("text", finding.message() + " " + finding.replacement()),
-                    "locations", List.of(Map.of("physicalLocation", Map.of(
-                            "artifactLocation", Map.of("uri", finding.path()),
-                            "region", Map.of("startLine", Math.max(1, finding.line())))))));
+            if (!ruleMap.containsKey(finding.ruleId())) {
+                Map<String, Object> rule = new LinkedHashMap<>();
+                rule.put("id", finding.ruleId());
+                rule.put("shortDescription", singletonMap("text", finding.message()));
+                rule.put("helpUri", finding.reference());
+                rule.put("help", singletonMap("text", finding.replacement()));
+                ruleMap.put(finding.ruleId(), rule);
+            }
+            Map<String, Object> physicalLocation = new LinkedHashMap<>();
+            physicalLocation.put("artifactLocation", singletonMap("uri", finding.path()));
+            physicalLocation.put("region", singletonMap("startLine", Math.max(1, finding.line())));
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("ruleId", finding.ruleId());
+            result.put("level", sarifLevel(finding.severity()));
+            result.put("message", singletonMap("text", finding.message() + " " + finding.replacement()));
+            result.put("locations", java.util.Collections.singletonList(singletonMap("physicalLocation", physicalLocation)));
+            results.add(result);
         }
         Map<String, Object> driver = new LinkedHashMap<>();
         driver.put("name", "Spring AI Upgrade Kit");
         driver.put("version", "0.1.0");
         driver.put("informationUri", "https://github.com/Jiangxianze/spring-ai-upgrade-kit");
         driver.put("rules", new ArrayList<>(ruleMap.values()));
-        return Map.of(
-                "version", "2.1.0",
-                "$schema", "https://json.schemastore.org/sarif-2.1.0.json",
-                "runs", List.of(Map.of(
-                        "tool", Map.of("driver", driver),
-                        "results", results)));
+        Map<String, Object> run = new LinkedHashMap<>();
+        run.put("tool", singletonMap("driver", driver));
+        run.put("results", results);
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("version", "2.1.0");
+        root.put("$schema", "https://json.schemastore.org/sarif-2.1.0.json");
+        root.put("runs", java.util.Collections.singletonList(run));
+        return root;
+    }
+
+    private static Map<String, Object> singletonMap(String key, Object value) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put(key, value);
+        return map;
     }
 
     private static String sarifLevel(Severity severity) {
-        return switch (severity) {
-            case ERROR -> "error";
-            case WARNING -> "warning";
-            case INFO -> "note";
-        };
+        switch (severity) {
+            case ERROR: return "error";
+            case WARNING: return "warning";
+            case INFO: return "note";
+            default: throw new IllegalArgumentException("unsupported severity: " + severity);
+        }
     }
 }

@@ -3,6 +3,8 @@ package io.github.jiangxianze.springaiupgradekit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashSet;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class RuleCatalogTest {
@@ -13,7 +15,7 @@ class RuleCatalogTest {
 
     @Test
     void ruleIdsAreStableAndUnique() {
-        var ids = RuleCatalog.rules().stream().map(MigrationRule::id).toList();
+        List<String> ids = RuleCatalog.rules().stream().map(MigrationRule::id).collect(Collectors.toList());
         assertThat(new HashSet<>(ids)).hasSameSizeAs(ids);
     }
 

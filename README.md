@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/Jiangxianze/spring-ai-upgrade-kit/actions/workflows/build.yml/badge.svg)](https://github.com/Jiangxianze/spring-ai-upgrade-kit/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Java 21+](https://img.shields.io/badge/Java-21%2B-ED8B00.svg)](https://adoptium.net/)
+[![Java 8+](https://img.shields.io/badge/Java-8%2B-ED8B00.svg)](https://adoptium.net/)
 
 A fast, read-only migration scanner for Spring AI applications. It finds dependencies, configuration keys, Java APIs, and database changes that require attention when moving from Spring AI 1.x to 2.0.x.
 
@@ -141,7 +141,7 @@ MIT
 
 [![构建状态](https://github.com/Jiangxianze/spring-ai-upgrade-kit/actions/workflows/build.yml/badge.svg)](https://github.com/Jiangxianze/spring-ai-upgrade-kit/actions/workflows/build.yml)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Java 21+](https://img.shields.io/badge/Java-21%2B-ED8B00.svg)](https://adoptium.net/)
+[![Java 8+](https://img.shields.io/badge/Java-8%2B-ED8B00.svg)](https://adoptium.net/)
 
 Spring AI Upgrade Kit 是一个快速、只读的 Spring AI 应用迁移扫描器。它能在 Spring AI 1.x 升级到 2.0.x 时，找出需要处理的依赖、配置项、Java API 和数据库变更。
 
