@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>io.github.jiangxianze</groupId>
+    <artifactId>spring-ai-upgrade-kit</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <name>Spring AI Upgrade Kit</name>
+    <description>Read-only migration scanner for Spring AI 1.x to 2.x upgrades</description>
+    <url>https://github.com/Jiangxianze/spring-ai-upgrade-kit</url>
+
+    <licenses>
+        <license><name>MIT License</name><url>https://opensource.org/license/mit</url></license>
+    </licenses>
+    <scm>
+        <connection>scm:git:https://github.com/Jiangxianze/spring-ai-upgrade-kit.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Jiangxianze/spring-ai-upgrade-kit.git</developerConnection>
+        <url>https://github.com/Jiangxianze/spring-ai-upgrade-kit</url>
+    </scm>
+
+    <properties>
+        <java.version>21</java.version>
+        <picocli.version>4.7.7</picocli.version>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>info.picocli</groupId>
+            <artifactId>picocli</artifactId>
+            <version>${picocli.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>spring-ai-upgrade-kit</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.6.2</version>
+                <executions>
+                    <execution>
+                        <id>enforce-build-environment</id>
+                        <goals><goal>enforce</goal></goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion><version>[21,27)</version></requireJavaVersion>
+                                <requireMavenVersion><version>[3.9,4)</version></requireMavenVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>io.github.jiangxianze.springaiupgradekit.UpgradeKitMain</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
